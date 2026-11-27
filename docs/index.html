@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JSONL Stream Studio — Large NDJSON Viewer &amp; LLM Eval Diff for VS Code</title>
+  <style>
+    :root { --bg:#0d1117; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --accent:#2f81f7; --border:#30363d; --ok:#3fb950; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
+    .wrap { max-width:940px; margin:0 auto; padding:48px 20px; }
+    header { margin-bottom:42px; }
+    .badge { display:inline-block; padding:4px 10px; border:1px solid var(--border); border-radius:999px; font-size:12px; color:var(--ok); margin-bottom:12px; }
+    h1 { font-size:2.2rem; margin:0 0 12px; line-height:1.2; }
+    p.lead { color:var(--muted); font-size:1.1rem; max-width:720px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; margin:28px 0; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:20px; }
+    .card h3 { margin:0 0 8px; font-size:1.05rem; }
+    .price { font-size:1.8rem; font-weight:700; margin:8px 0; }
+    .btn { display:inline-block; margin-top:12px; padding:9px 16px; border-radius:6px; background:var(--accent); color:#fff; text-decoration:none; font-weight:600; font-size:14px; }
+    .btn.sec { background:transparent; border:1px solid var(--border); color:var(--fg); }
+    ul { padding-left:18px; color:var(--muted); }
+    footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--border); color:var(--muted); font-size:13px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+    a { color:var(--accent); }
+    code { background:#21262d; padding:2px 6px; border-radius:4px; font-size:0.9em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="badge">100% Local Processing · Zero Telemetry · Zero Cloud Upload</span>
+      <h1>Open Multi-GB JSONL &amp; Diff LLM Evals Inside VS Code</h1>
+      <p class="lead">
+        Stop crashing VS Code on massive <code>.jsonl</code>, <code>.ndjson</code>, OpenAI/Anthropic batch files, and evaluation logs.
+        JSONL Stream Studio indexes byte offsets lazily, streams rows on demand, and runs completely offline on your machine.
+      </p>
+      <a class="btn" href="https://marketplace.visualstudio.com/">Install Free on VS Code Marketplace</a>
+      <a class="btn sec" href="#pricing">View Pro Pricing</a>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <h3>Streaming Byte-Offset Engine</h3>
+        <p>Open 500MB–2GB+ files in milliseconds without loading the entire document into editor RAM.</p>
+      </div>
+      <div class="card">
+        <h3>Safe Structured Queries</h3>
+        <p>Filter millions of records using <code>status == "error" &amp;&amp; latency_ms &gt; 500</code>, regex, or instant text search.</p>
+      </div>
+      <div class="card">
+        <h3>Side-by-Side Eval Diff</h3>
+        <p>Compare baseline vs. candidate LLM evaluation runs by ID, compute score/latency deltas, and export Markdown reports.</p>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <h2>Simple Pricing</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Free Core</h3>
+          <div class="price">$0</div>
+          <ul>
+            <li>Unlimited multi-GB JSONL/NDJSON viewing</li>
+            <li>Table grid &amp; formatted JSON inspector</li>
+            <li>Structured query &amp; regex filtering</li>
+            <li>Live Tail (<code>tail -f</code>) log streaming</li>
+            <li>Sample profiling (200 rows) &amp; export preview (50 rows)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Pro Monthly</h3>
+          <div class="price">$5 <span style="font-size:0.9rem;color:var(--muted)">/ month</span></div>
+          <ul>
+            <li>Unlimited Side-by-Side Eval &amp; Batch Diffing</li>
+            <li>Full-file Schema &amp; P50/P95 Metric Profiler</li>
+            <li>Unlimited streaming CSV, JSONL &amp; Markdown exports</li>
+            <li>Offline grace support + multi-device activation</li>
+          </ul>
+          <a class="btn" href="https://polar.sh/REPLACE_WITH_YOUR_ORG">Get Pro Monthly</a>
+        </div>
+        <div class="card">
+          <h3>Pro Lifetime</h3>
+          <div class="price">$15 <span style="font-size:0.9rem;color:var(--muted)">one-time</span></div>
+          <ul>
+            <li>All Pro features forever for v0.x &amp; v1.x</li>
+            <li>No recurring subscription</li>
+            <li>Delivered instantly as a Polar.sh License Key</li>
+          </ul>
+          <a class="btn sec" href="https://polar.sh/REPLACE_WITH_YOUR_ORG">Get Lifetime Key</a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>JSONL Stream Studio</span>
+      <span><a href="./privacy.html">Privacy Policy</a></span>
+    </footer>
+  </div>
+</body>
+</html>

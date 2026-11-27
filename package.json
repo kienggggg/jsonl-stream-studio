@@ -1,0 +1,134 @@
+{
+  "name": "jsonl-stream-studio",
+  "displayName": "JSONL Stream & Eval Diff - Large NDJSON Viewer",
+  "description": "Open multi-GB JSONL/NDJSON logs and LLM eval files without crashing VS Code. Streaming table & tree view, live tail -f, structured query filter, side-by-side eval diff, and CSV/Markdown export.",
+  "version": "0.1.0",
+  "publisher": "jsonl-stream-studio",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/REPLACE_WITH_GITHUB_USER/jsonl-stream-studio"
+  },
+  "homepage": "https://REPLACE_WITH_GITHUB_USER.github.io/jsonl-stream-studio/",
+  "bugs": {
+    "url": "https://github.com/REPLACE_WITH_GITHUB_USER/jsonl-stream-studio/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Data Science",
+    "Visualization",
+    "Formatters",
+    "Other"
+  ],
+  "keywords": [
+    "jsonl",
+    "ndjson",
+    "large json",
+    "llm eval",
+    "openai batch",
+    "log viewer",
+    "diff",
+    "csv export"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onCustomEditor:jsonlStreamStudio.viewer",
+    "onCommand:jsonlStreamStudio.openFile",
+    "onCommand:jsonlStreamStudio.openActiveAsStream",
+    "onCommand:jsonlStreamStudio.compareFiles",
+    "onCommand:jsonlStreamStudio.activateLicense",
+    "onCommand:jsonlStreamStudio.licenseStatus"
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "jsonlStreamStudio.viewer",
+        "displayName": "JSONL Stream Studio",
+        "selector": [
+          {
+            "filenamePattern": "*.jsonl"
+          },
+          {
+            "filenamePattern": "*.ndjson"
+          },
+          {
+            "filenamePattern": "*.jsonl.log"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "jsonlStreamStudio.openFile",
+        "title": "JSONL Stream: Open Large JSONL/NDJSON File",
+        "icon": "$(table)"
+      },
+      {
+        "command": "jsonlStreamStudio.openActiveAsStream",
+        "title": "JSONL Stream: Open Active File in Stream View",
+        "icon": "$(table)"
+      },
+      {
+        "command": "jsonlStreamStudio.compareFiles",
+        "title": "JSONL Stream: Compare Two JSONL / Eval Files (Diff)",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "jsonlStreamStudio.activateLicense",
+        "title": "JSONL Stream: Activate Pro License Key"
+      },
+      {
+        "command": "jsonlStreamStudio.licenseStatus",
+        "title": "JSONL Stream: View Pro License Status"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "jsonlStreamStudio.openFile",
+          "when": "resourceFilename =~ /\\.(jsonl|ndjson|jsonl\\.log)$/i",
+          "group": "navigation@1"
+        },
+        {
+          "command": "jsonlStreamStudio.compareFiles",
+          "when": "resourceFilename =~ /\\.(jsonl|ndjson|jsonl\\.log)$/i",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "jsonlStreamStudio.openActiveAsStream",
+          "when": "resourceFilename =~ /\\.(jsonl|ndjson|jsonl\\.log)$/i",
+          "group": "navigation@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "JSONL Stream Studio",
+      "properties": {
+        "jsonlStreamStudio.pageSize": {
+          "type": "number",
+          "default": 100,
+          "minimum": 25,
+          "maximum": 500,
+          "description": "Default number of JSONL rows loaded per page."
+        },
+        "jsonlStreamStudio.tailIntervalMs": {
+          "type": "number",
+          "default": 1000,
+          "minimum": 300,
+          "maximum": 10000,
+          "description": "Polling interval in milliseconds when Live Tail (tail -f) is active."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "package": "npx @vscode/vsce package"
+  }
+}
