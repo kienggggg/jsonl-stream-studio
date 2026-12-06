@@ -48,12 +48,14 @@ function defaultPostJson(urlStr, body) {
 }
 
 /**
- * Manages Polar.sh license activation, validation, and offline grace caching.
+ * Manages Gumroad or Polar.sh license activation, validation, and offline grace caching.
  */
 class LicenseManager {
   /**
    * @param {{
-   *   organizationId: string,
+   *   provider?: 'gumroad'|'polar',
+   *   gumroadProductIds?: string[],
+   *   organizationId?: string,
    *   apiBaseUrl?: string,
    *   storage: { getSecret: (k: string) => Promise<string|undefined>, setSecret: (k: string, v: string) => Promise<void>, deleteSecret: (k: string) => Promise<void>, getState: (k: string) => any, setState: (k: string, v: any) => Promise<void> },
    *   postJson?: (url: string, body: object) => Promise<{ status: number, data: any }>,
@@ -61,20 +63,24 @@ class LicenseManager {
    * }} deps
    */
   constructor(deps) {
-    this.organizationId = deps.organizationId;
-    this.apiBaseUrl = (deps.apiBaseUrl || 'https://api.polar.sh').replace(/\/$/, '');
+    this.provider = deps.provider || 'polar';
+    this.gumroadProductIds = (deps.gumroadProductIds || []).filter((id) => id && !id.startsWith('REPLACE_'));
+    this.organizationId = deps.organizationId || '';
+    this.apiBaseUrl = (deps.apiBaseUrl || (this.provider === 'gumroad' ? 'https://api.gumroad.com' : 'https://api.polar.sh')).replace(/\/$/, '');
     this.storage = deps.storage;
     this.postJson = deps.postJson || defaultPostJson;
     this.nowFn = deps.nowFn || (() => Date.now());
   }
 
   get isConfigured() {
+    if (this.provider === 'gumroad') {
+      return this.gumroadProductIds.length > 0;
+    }
     return Boolean(this.organizationId && !this.organizationId.startsWith('REPLACE_'));
   }
 
   /**
    * Checks cached entitlement and refreshes remotely when stale (> 24h) if online.
-   * @returns {Promise<{ active: boolean, mode: 'pro'|'free', reason: string, displayKey?: string, expiresAt?: string|null, offlineGrace?: boolean }>}
    */
   async getStatus() {
     const cached = this.storage.getState('licenseMeta');
@@ -92,7 +98,7 @@ class LicenseManager {
     const needsRefresh = ageMs > 24 * 60 * 60 * 1000;
 
     if (needsRefresh && this.isConfigured) {
-      const refreshed = await this.validateStored(key, cached.activationId);
+      const refreshed = await this.validateStored(key, cached.activationId, cached.productId);
       if (refreshed.networkError && ageMs <= OFFLINE_GRACE_MS) {
         return {
           active: true,
@@ -120,7 +126,7 @@ class LicenseManager {
   }
 
   /**
-   * Activates a Polar.sh license key on this machine and caches the activation_id.
+   * Activates a license key (Gumroad or Polar.sh) on this machine.
    * @param {string} rawKey
    * @param {string} [deviceLabel]
    */
@@ -133,8 +139,12 @@ class LicenseManager {
       return {
         active: false,
         mode: 'free',
-        reason: 'Polar organization ID is not configured yet in polarConfig.js'
+        reason: 'Storefront product ID is not configured yet in polarConfig.js'
       };
+    }
+
+    if (this.provider === 'gumroad') {
+      return this._verifyGumroad(key, null, true);
     }
 
     const label = deviceLabel || `${os.hostname()} (${os.platform()})`;
@@ -150,7 +160,7 @@ class LicenseManager {
       return {
         active: false,
         mode: 'free',
-        reason: `Network error contacting Polar: ${err instanceof Error ? err.message : String(err)}`
+        reason: `Network error contacting license server: ${err instanceof Error ? err.message : String(err)}`
       };
     }
 
@@ -189,11 +199,13 @@ class LicenseManager {
   }
 
   /**
-   * Validates an already-activated license key against Polar.sh.
-   * @param {string} key
-   * @param {string|null} activationId
+   * Validates an already-activated license key.
    */
-  async validateStored(key, activationId) {
+  async validateStored(key, activationId, productId) {
+    if (this.provider === 'gumroad') {
+      return this._verifyGumroad(key, productId || null, false);
+    }
+
     let res;
     try {
       const body = { key, organization_id: this.organizationId };
@@ -240,6 +252,81 @@ class LicenseManager {
       displayKey: lk.display_key || `****-${key.slice(-4)}`,
       expiresAt
     };
+  }
+
+  /**
+   * Verifies a license key against Gumroad `/v2/licenses/verify`.
+   * @private
+   */
+  async _verifyGumroad(key, preferredProductId, incrementUses) {
+    const candidates = preferredProductId ? [preferredProductId] : this.gumroadProductIds;
+    let lastReason = 'Invalid Gumroad license key';
+
+    for (const productId of candidates) {
+      let res;
+      try {
+        res = await this.postJson(`${this.apiBaseUrl}/v2/licenses/verify`, {
+          product_id: productId,
+          license_key: key,
+          increment_uses_count: incrementUses ? 'true' : 'false'
+        });
+      } catch (err) {
+        return {
+          active: false,
+          mode: 'free',
+          networkError: true,
+          reason: `Network error contacting Gumroad: ${err instanceof Error ? err.message : String(err)}`
+        };
+      }
+
+      if (res.status >= 200 && res.status < 300 && res.data && res.data.success) {
+        const purchase = res.data.purchase || {};
+        if (purchase.refunded || purchase.chargebacked || purchase.disputed) {
+          lastReason = 'Purchase was refunded or disputed';
+          break;
+        }
+        if (purchase.subscription_ended_at && Date.parse(purchase.subscription_ended_at) <= this.nowFn()) {
+          lastReason = 'Subscription has ended';
+          break;
+        }
+
+        const displayKey = `****-${key.slice(-4)}`;
+        const meta = {
+          activationId: null,
+          productId,
+          displayKey,
+          status: 'granted',
+          expiresAt: purchase.subscription_ended_at || null,
+          lastValidatedAtMs: this.nowFn()
+        };
+        await this.storage.setSecret('polarLicenseKey', key);
+        await this.storage.setState('licenseMeta', meta);
+
+        return {
+          active: true,
+          mode: 'pro',
+          reason: incrementUses ? 'Pro activated' : 'Active',
+          displayKey,
+          expiresAt: meta.expiresAt
+        };
+      }
+
+      if (res.data && res.data.message) {
+        lastReason = res.data.message;
+      }
+    }
+
+    if (!incrementUses) {
+      await this.storage.setState('licenseMeta', {
+        activationId: null,
+        productId: preferredProductId,
+        displayKey: `****-${key.slice(-4)}`,
+        status: 'revoked',
+        expiresAt: null,
+        lastValidatedAtMs: this.nowFn()
+      });
+    }
+    return { active: false, mode: 'free', reason: lastReason };
   }
 
   /**

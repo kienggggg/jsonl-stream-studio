@@ -3,16 +3,16 @@
   "displayName": "JSONL Stream & Eval Diff - Large NDJSON Viewer",
   "description": "Open multi-GB JSONL/NDJSON logs and LLM eval files without crashing VS Code. Streaming table & tree view, live tail -f, structured query filter, side-by-side eval diff, and CSV/Markdown export.",
   "version": "0.1.0",
-  "publisher": "jsonl-stream-studio",
+  "publisher": "JSONLStreamStudio",
   "license": "MIT",
   "icon": "media/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/REPLACE_WITH_GITHUB_USER/jsonl-stream-studio"
+    "url": "https://github.com/kienggggg/jsonl-stream-studio.git"
   },
-  "homepage": "https://REPLACE_WITH_GITHUB_USER.github.io/jsonl-stream-studio/",
+  "homepage": "https://kienggggg.github.io/jsonl-stream-studio/",
   "bugs": {
-    "url": "https://github.com/REPLACE_WITH_GITHUB_USER/jsonl-stream-studio/issues"
+    "url": "https://github.com/kienggggg/jsonl-stream-studio/issues"
   },
   "engines": {
     "vscode": "^1.85.0"

@@ -11,6 +11,8 @@ const polarConfig = require('./config/polarConfig');
  */
 function activate(context) {
   const licenseManager = new LicenseManager({
+    provider: polarConfig.PROVIDER || 'gumroad',
+    gumroadProductIds: polarConfig.GUMROAD_PRODUCT_IDS || [],
     organizationId: polarConfig.ORGANIZATION_ID,
     storage: {
       getSecret: (k) => context.secrets.get(k),

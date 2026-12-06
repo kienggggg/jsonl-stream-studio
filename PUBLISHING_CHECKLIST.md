@@ -38,20 +38,18 @@ Mở và thay thế các dòng `REPLACE_WITH_...`:
 
 ---
 
-## Bước 4: Tạo Publisher & Publish lên VS Code Marketplace ($0)
-1. Đăng nhập [Azure DevOps](https://dev.azure.com) bằng Microsoft Account cá nhân (miễn phí).
-2. Tạo Organization miễn phí -> User Settings -> **Personal Access Tokens (PAT)**:
-   - Organization: **All accessible organizations**
-   - Scope: **Marketplace -> Manage**
-   - Lưu token lại.
-3. Tạo Publisher ID tại [Visual Studio Marketplace Manage Publishers](https://marketplace.visualstudio.com/manage) (miễn phí, dùng đúng ID đã điền vào `package.json`).
-4. Mở terminal tại `d:\jsonl-stream-studio` và chạy:
+## Bước 4: Publish lên Open VSX Registry ($0 — Không cần thẻ ngân hàng)
+> **Lưu ý:** Microsoft VS Code Marketplace hiện bắt xác minh Azure bằng thẻ Visa/Mastercard vật lý (tạm giữ ~$1). Để giữ đúng ngân sách **0$ / 0 VNĐ và không cần thẻ**, ta phát hành chính qua **Open VSX** (chợ extension mặc định của Cursor, Windsurf, VSCodium, Trae — đúng tệp kỹ sư AI hay dùng file `.jsonl` nhất).
+
+1. Tạo tài khoản miễn phí tại [accounts.eclipse.org](https://accounts.eclipse.org) — **điền đúng GitHub Username** của bạn vào hồ sơ Eclipse.
+2. Đăng nhập [open-vsx.org](https://open-vsx.org) bằng tài khoản GitHub -> vào **Settings / Profile** -> bấm **Log in with Eclipse** -> bấm **Show Publisher Agreement** và xác nhận đồng ý.
+3. Trong phần **Access Tokens** trên `open-vsx.org`, tạo một token mới.
+4. Mở terminal tại `d:\jsonl-stream-studio` và chạy đúng 2 lệnh sau với file `.vsix` đã đóng gói sẵn:
    ```powershell
-   npx @vscode/vsce package
-   npx @vscode/vsce login <PUBLISHER_ID>
-   npx @vscode/vsce publish
+   npx ovsx create-namespace jsonl-stream-studio -p <OPEN_VSX_TOKEN>
+   npx ovsx publish jsonl-stream-studio-0.1.0.vsix -p <OPEN_VSX_TOKEN>
    ```
-5. *(Tùy chọn mở rộng thêm khách Cursor/Windsurf miễn phí)*: Đăng ký thêm trên [Open VSX Registry](https://open-vsx.org) và upload cùng file `.vsix` vừa đóng gói!
+5. *(Tùy chọn)* Upload thêm file `jsonl-stream-studio-0.1.0.vsix` lên **GitHub Releases** của repo để người dùng VS Code gốc cài trực tiếp bằng 1 click (`Install from VSIX...`).
 
 ---
 

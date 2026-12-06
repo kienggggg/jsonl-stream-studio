@@ -241,6 +241,50 @@ test('LicenseManager: activates, caches, supports 7-day offline grace, and handl
   assert.equal(revoked.active, false);
 });
 
+test('LicenseManager (Gumroad): verifies valid key, rejects refunded and ended subscriptions', async () => {
+  const secrets = new Map();
+  const state = new Map();
+  let now = 1_700_000_000_000;
+  let mockPurchase = { refunded: false, chargebacked: false, disputed: false, subscription_ended_at: null };
+  let mockSuccess = true;
+
+  const mgr = new LicenseManager({
+    provider: 'gumroad',
+    gumroadProductIds: ['prod_abc123'],
+    nowFn: () => now,
+    storage: {
+      getSecret: async (k) => secrets.get(k),
+      setSecret: async (k, v) => { secrets.set(k, v); },
+      deleteSecret: async (k) => { secrets.delete(k); },
+      getState: (k) => state.get(k),
+      setState: async (k, v) => { state.set(k, v); }
+    },
+    postJson: async () => ({
+      status: mockSuccess ? 200 : 404,
+      data: mockSuccess
+        ? { success: true, uses: 1, purchase: mockPurchase }
+        : { success: false, message: 'That license does not exist' }
+    })
+  });
+
+  const ok = await mgr.activate('GUM-KEY-9999');
+  assert.equal(ok.active, true);
+  assert.equal(ok.displayKey, '****-9999');
+
+  // Refunded purchase must be rejected after 24h refresh
+  mockPurchase = { refunded: true, chargebacked: false, disputed: false, subscription_ended_at: null };
+  now += 25 * 60 * 60 * 1000;
+  const refundedRes = await mgr.getStatus();
+  assert.equal(refundedRes.active, false);
+  assert.match(refundedRes.reason, /refunded/i);
+
+  // Ended subscription must be rejected on activation
+  mockPurchase = { refunded: false, chargebacked: false, disputed: false, subscription_ended_at: new Date(now - 1000).toISOString() };
+  const endedRes = await mgr.activate('GUM-KEY-8888');
+  assert.equal(endedRes.active, false);
+  assert.match(endedRes.reason, /ended/i);
+});
+
 test('viewerHtml: renders strict CSP, escapes script context, and embeds valid JS', () => {
   const html = buildViewerHtml({ fileName: 'test.jsonl', initialTab: 'explore' });
   assert.match(html, /Content-Security-Policy/);
