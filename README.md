@@ -1,40 +1,53 @@
 # JSONL Stream & Eval Diff — Large NDJSON Viewer
 
-Open multi-GB `.jsonl`, `.ndjson`, OpenAI/Anthropic batch files, and LLM evaluation logs inside VS Code **without crashing or freezing your editor**.
+Open multi-GB `.jsonl`, `.ndjson`, OpenAI/Anthropic/Gemini batch outputs, and LLM evaluation logs inside VS Code **without freezing or hitting the "File is too large" editor limit**.
+
+![JSONL Stream Studio Preview](https://raw.githubusercontent.com/kienggggg/jsonl-stream-studio/main/media/preview.png)
+
+> **Try it right now without installing:** [Free Offline Browser Viewer](https://kienggggg.github.io/jsonl-stream-studio/app.html) (100% local in your browser, zero uploads) · [Project Homepage](https://kienggggg.github.io/jsonl-stream-studio/)
+
+---
 
 ## Why JSONL Stream Studio?
 
-Standard text editors load an entire file into memory. A 500MB–2GB `.jsonl` log or LLM evaluation dataset freezes VS Code or triggers the *"File is too large"* block.
+Standard text editors load an entire document into memory. Opening a 500MB–2GB `.jsonl` log or LLM evaluation dataset crashes or locks up VS Code.
 
-**JSONL Stream Studio** scans raw newline byte offsets lazily in 256KB binary chunks and reads only the rows currently on screen — opening gigabyte-scale files in milliseconds using minimal RAM and **100% local processing**.
+**JSONL Stream Studio** scans raw newline byte offsets lazily in 256KB binary chunks and reads only the rows on screen — opening gigabyte-scale files in milliseconds using minimal RAM and **100% local processing**.
+
+---
+
+## Free vs Pro
+
+| Capability | Free | Pro |
+| --- | --- | --- |
+| Multi-GB `.jsonl` / `.ndjson` Streaming Table & JSON Inspector | Unlimited | Unlimited |
+| Safe Structured Queries (`status == "error" && latency_ms > 500`), `/regex/i`, text | Unlimited | Unlimited |
+| Live Tail (`tail -f`) for actively growing log/batch files | Unlimited | Unlimited |
+| Malformed JSON Line Resilience (never crashes on bad lines) | Unlimited | Unlimited |
+| **Side-by-Side LLM Eval & Batch Diff** (join by `id`, score/latency deltas, Markdown report) | Interactive Demo | **Unlimited Local Files** |
+| **Schema & Metric Profiler** (presence %, null count, `min/avg/p50/p95/max`, top values) | First 200 rows | **Full Multi-GB File** |
+| **Streaming Export** (`.csv`, filtered `.jsonl`, Markdown table with nested columns) | First 50 rows | **Unlimited Rows** |
+
+- **Pro Monthly:** ~\$5/month (`₫125,000`) — [Get Pro Monthly](https://buy.polar.sh/polar_cl_gyFwilgnZknmmobX2fYGpYq6bJAvCqfvrgpks42X4tJ)
+- **Pro Lifetime (Launch Deal):** ~\$10 one-time (`₫250,000`) — [Get Lifetime License](https://buy.polar.sh/polar_cl_z46upQwCGa687zVOkO2aKCDzq91PcCtNEfyrP4SYRcG)
 
 ---
 
-## Features
+## Structured Query Examples
 
-### Free Forever
-- **Multi-GB Streaming Table & JSON Inspector:** O(1) paginated navigation over arbitrarily large `.jsonl` / `.ndjson` files.
-- **Safe Structured Queries:** Filter by plain text, `/regex/i`, or structured expressions without leaving VS Code:
-  - `status == "error" && latency_ms > 500`
-  - `usage.total_tokens >= 1000 || model icontains "gemini"`
-  - `error exists`
-- **Live Tail (`tail -f`):** Watch actively growing log or batch output files update incrementally.
-- **Malformed Line Resilience:** Highlights broken JSON lines without crashing the file viewer.
-- **100% Private:** Zero telemetry, zero cloud uploads.
-
-### Pro Features (\$5/month or \$15 one-time Lifetime)
-- **Side-by-Side LLM Eval & Batch Diff:** Compare Baseline vs. Candidate `.jsonl` files matched by `id`, `custom_id`, or line index. Automatically computes field diffs, numeric score/latency deltas, win/loss counts, and copies clean **Markdown Diff Reports** for PRs.
-- **Full-File Schema & Metric Profiler:** Inspect field presence %, null rates, top categorical values, and `min / avg / p50 / p95 / max` latency/token/score distributions across the entire file. (Free tier previews first 200 rows.)
-- **Unlimited Streaming Export:** Export filtered subsets and chosen nested columns cleanly to **CSV**, **JSONL**, or **Markdown** tables. (Free tier exports up to 50 rows.)
-
----
+```text
+status == "error" && latency_ms > 500
+usage.total_tokens >= 1000 || model icontains "gemini"
+choices[0].message.role == "assistant" && error exists
+/timeout|rate_limit/i
+```
 
 ## Quick Start
 
-1. Right-click any `.jsonl` or `.ndjson` file in Explorer and choose **JSONL Stream: Open Large JSONL/NDJSON File**, or click the table icon (`Stream View`) in the top-right editor bar.
-2. To compare two evaluation runs, run **JSONL Stream: Compare Two JSONL / Eval Files (Diff)** from the Command Palette (`Ctrl+Shift+P`).
-3. To unlock Pro, run **JSONL Stream: Activate Pro License Key** or click **Unlock Pro** inside the viewer.
+1. Right-click any `.jsonl` or `.ndjson` file in Explorer → **JSONL Stream: Open Large JSONL/NDJSON File**, or click the table icon in the top-right editor bar.
+2. Run **JSONL Stream: Compare Two JSONL / Eval Files (Diff)** from the Command Palette (`Ctrl+Shift+P`).
+3. To unlock Pro, click **Unlock Pro** inside the viewer or run **JSONL Stream: Activate Pro License Key**.
 
 ## Privacy
 
-See [PRIVACY.md](./PRIVACY.md). Everything runs locally on your machine; network access is used solely when you enter a Polar.sh license key.
+See [PRIVACY.md](./PRIVACY.md). All file parsing, querying, diffing, and exporting run **100% locally** on your machine. Network access occurs solely when activating or validating a Polar.sh Pro license key.

@@ -305,4 +305,11 @@ test('manifest and extension modules: package.json is valid and media/icon.png i
   const iconPath = path.join(__dirname, '..', 'media', 'icon.png');
   const icon = fs.readFileSync(iconPath);
   assert.deepEqual(Array.from(icon.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10]);
+
+  const previewPath = path.join(__dirname, '..', 'media', 'preview.png');
+  const preview = fs.readFileSync(previewPath);
+  assert.deepEqual(Array.from(preview.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10]);
+
+  const browserViewer = fs.readFileSync(path.join(__dirname, '..', 'docs', 'app.html'), 'utf8');
+  assert.match(browserViewer, /indexFile/);
 });

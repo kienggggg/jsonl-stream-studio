@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free Offline Large JSONL / NDJSON Viewer in Browser — JSONL Stream Studio</title>
+  <meta name="description" content="Open and search large 500MB+ JSONL, NDJSON, and OpenAI/Anthropic batch files locally in your browser with zero server uploads." />
+  <style>
+    :root { --bg:#0d1117; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --accent:#2f81f7; --border:#30363d; --ok:#3fb950; --err:#f85149; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--fg); font-size:13px; }
+    .top { padding:14px 20px; border-bottom:1px solid var(--border); background:var(--card); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .btn { padding:7px 14px; border-radius:6px; border:1px solid transparent; background:var(--accent); color:#fff; text-decoration:none; font-weight:600; cursor:pointer; font-size:12px; }
+    .btn.sec { background:transparent; border-color:var(--border); color:var(--fg); }
+    .bar { padding:10px 20px; border-bottom:1px solid var(--border); display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    input[type=text] { flex:1; min-width:220px; padding:7px 10px; border-radius:5px; border:1px solid var(--border); background:var(--bg); color:var(--fg); font-family:monospace; }
+    .main { display:flex; height:calc(100vh - 135px); }
+    .left { flex:1; overflow:auto; }
+    .right { width:38%; min-width:260px; border-left:1px solid var(--border); background:var(--card); padding:12px; overflow:auto; font-family:monospace; white-space:pre-wrap; word-break:break-word; }
+    table { width:100%; border-collapse:collapse; font-family:monospace; font-size:12px; }
+    th, td { text-align:left; padding:6px 9px; border-bottom:1px solid var(--border); max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    th { position:sticky; top:0; background:var(--card); }
+    tr:hover td { background:rgba(255,255,255,0.05); cursor:pointer; }
+    .drop { margin:24px auto; max-width:680px; border:2px dashed var(--border); border-radius:10px; padding:36px 20px; text-align:center; }
+    .muted { color:var(--muted); }
+    .pager { padding:8px 20px; border-top:1px solid var(--border); background:var(--card); display:flex; justify-content:space-between; align-items:center; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <strong>JSONL Stream Studio — Browser Edition</strong>
+      <span class="muted"> · 100% Local File Processing (Zero Upload)</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a class="btn sec" href="./index.html">Home &amp; Pricing</a>
+      <a class="btn" href="https://marketplace.visualstudio.com/items?itemName=JSONLStreamStudio.jsonl-stream-studio">Install VS Code Extension (Free)</a>
+      <a class="btn sec" href="https://buy.polar.sh/polar_cl_z46upQwCGa687zVOkO2aKCDzq91PcCtNEfyrP4SYRcG">Pro Eval Diff &amp; Export</a>
+    </div>
+  </div>
+
+  <div class="bar">
+    <input id="fileInput" type="file" accept=".jsonl,.ndjson,.log,.txt" />
+    <input id="searchInput" type="text" placeholder="Filter text or /regex/i (runs locally)..." />
+    <button class="btn" id="btnFilter">Filter</button>
+    <button class="btn sec" id="btnClear">Clear</button>
+    <span class="muted" id="stats">No file loaded</span>
+  </div>
+
+  <div class="main">
+    <div class="left" id="tableWrap">
+      <div class="drop" id="dropHint">
+        <h3>Drop or pick a large <code>.jsonl</code> / <code>.ndjson</code> file</h3>
+        <p class="muted">Indexes line byte offsets in 512KB slices directly in your browser. Nothing is uploaded.</p>
+        <p class="muted">Need side-by-side LLM Eval Diff, Schema P95 Profiling, and Streaming CSV Export inside your IDE? <a href="https://marketplace.visualstudio.com/items?itemName=JSONLStreamStudio.jsonl-stream-studio" style="color:#2f81f7">Install JSONL Stream Studio for VS Code</a>.</p>
+      </div>
+      <table id="tbl" style="display:none;"><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+    </div>
+    <div class="right" id="inspector">Select a row to inspect formatted JSON.</div>
+  </div>
+
+  <div class="pager">
+    <span class="muted" id="pagerStatus">Ready</span>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn sec" id="btnPrev">Prev</button>
+      <span id="pageLabel">1 / 1</span>
+      <button class="btn sec" id="btnNext">Next</button>
+    </div>
+  </div>
+
+  <script>
+    const CHUNK = 512 * 1024;
+    const PAGE_SIZE = 100;
+    let currentFile = null;
+    let offsets = [];
+    let lengths = [];
+    let filtered = null;
+    let page = 0;
+
+    const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+    async function indexFile(file) {
+      const t0 = performance.now();
+      currentFile = file;
+      offsets = [];
+      lengths = [];
+      filtered = null;
+      page = 0;
+      let pos = 0, lineStart = 0, hasContent = false;
+
+      while (pos < file.size) {
+        const buf = new Uint8Array(await file.slice(pos, Math.min(pos + CHUNK, file.size)).arrayBuffer());
+        for (let i = 0; i < buf.length; i++) {
+          const b = buf[i];
+          if (b === 10) {
+            if (hasContent) {
+              offsets.push(lineStart);
+              lengths.push(pos + i - lineStart);
+            }
+            lineStart = pos + i + 1;
+            hasContent = false;
+          } else if (b !== 32 && b !== 9 && b !== 13) {
+            hasContent = true;
+          }
+        }
+        pos += buf.length;
+      }
+      if (lineStart < file.size && hasContent) {
+        offsets.push(lineStart);
+        lengths.push(file.size - lineStart);
+      }
+
+      document.getElementById('dropHint').style.display = 'none';
+      document.getElementById('tbl').style.display = 'table';
+      document.getElementById('stats').textContent = `${offsets.length.toLocaleString()} lines · ${(file.size / 1048576).toFixed(2)} MB · ${(performance.now() - t0).toFixed(0)}ms`;
+      await renderPage();
+    }
+
+    async function readRecord(idx) {
+      const text = await currentFile.slice(offsets[idx], offsets[idx] + lengths[idx]).text();
+      const raw = text.replace(/\r$/, '');
+      try { return { idx, raw, parsed: JSON.parse(raw), err: null }; }
+      catch (e) { return { idx, raw, parsed: null, err: e.message }; }
+    }
+
+    async function renderPage() {
+      if (!currentFile) return;
+      const total = filtered ? filtered.length : offsets.length;
+      const start = page * PAGE_SIZE;
+      const sliceIdx = [];
+      for (let i = start; i < Math.min(total, start + PAGE_SIZE); i++) {
+        sliceIdx.push(filtered ? filtered[i] : i);
+      }
+      const rows = await Promise.all(sliceIdx.map(readRecord));
+      const colSet = new Set();
+      rows.forEach(r => { if (r.parsed && typeof r.parsed === 'object' && !Array.isArray(r.parsed)) Object.keys(r.parsed).slice(0, 12).forEach(k => colSet.add(k)); });
+      const cols = Array.from(colSet).slice(0, 12);
+      if (cols.length === 0) cols.push('_raw');
+
+      document.getElementById('thead').innerHTML = '<tr><th>#</th>' + cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>';
+      document.getElementById('tbody').innerHTML = rows.map((r, i) => {
+        const cells = cols.map(c => {
+          if (r.err) return c === cols[0] ? '[JSON Error]' : '';
+          if (c === '_raw') return r.raw;
+          const v = r.parsed ? r.parsed[c] : '';
+          return v === undefined ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v));
+        });
+        return '<tr data-i="' + i + '"><td>' + (r.idx + 1) + '</td>' + cells.map(v => '<td title="' + esc(v) + '">' + esc(v) + '</td>').join('') + '</tr>';
+      }).join('');
+
+      document.querySelectorAll('#tbody tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const rec = rows[Number(tr.dataset.i)];
+          document.getElementById('inspector').textContent = rec.err ? (rec.err + '\n\n' + rec.raw) : JSON.stringify(rec.parsed, null, 2);
+        });
+      });
+
+      const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      document.getElementById('pageLabel').textContent = `${page + 1} / ${pages}`;
+      document.getElementById('pagerStatus').textContent = `${total.toLocaleString()} records`;
+      document.getElementById('btnPrev').disabled = page <= 0;
+      document.getElementById('btnNext').disabled = page + 1 >= pages;
+    }
+
+    async function applyFilter() {
+      if (!currentFile) return;
+      const q = document.getElementById('searchInput').value.trim();
+      if (!q) { filtered = null; page = 0; return renderPage(); }
+      let rx = null;
+      if (q.startsWith('/') && q.lastIndexOf('/') > 0) {
+        const last = q.lastIndexOf('/');
+        rx = new RegExp(q.slice(1, last), q.slice(last + 1));
+      }
+      const needle = q.toLowerCase();
+      const hits = [];
+      for (let i = 0; i < offsets.length && hits.length < 5000; i++) {
+        const text = await currentFile.slice(offsets[i], offsets[i] + lengths[i]).text();
+        if (rx ? rx.test(text) : text.toLowerCase().includes(needle)) hits.push(i);
+      }
+      filtered = hits;
+      page = 0;
+      await renderPage();
+    }
+
+    document.getElementById('fileInput').addEventListener('change', e => e.target.files[0] && indexFile(e.target.files[0]));
+    document.getElementById('btnFilter').addEventListener('click', applyFilter);
+    document.getElementById('searchInput').addEventListener('keydown', e => e.key === 'Enter' && applyFilter());
+    document.getElementById('btnClear').addEventListener('click', () => { document.getElementById('searchInput').value = ''; filtered = null; page = 0; renderPage(); });
+    document.getElementById('btnPrev').addEventListener('click', () => { if (page > 0) { page--; renderPage(); } });
+    document.getElementById('btnNext').addEventListener('click', () => { page++; renderPage(); });
+  </script>
+</body>
+</html>

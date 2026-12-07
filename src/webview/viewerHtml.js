@@ -211,7 +211,7 @@ function buildViewerHtml(params = {}) {
   <div class="panel" id="tab-profiler">
     <div class="banner" id="profilerBanner">
       <span><strong>Schema & Metric Profiler:</strong> Free tier samples first 200 records. Pro profiles unlimited GB-scale records with p50/p95 latencies & distributions.</span>
-      <button class="open-license-btn">Unlock Pro (\$5/mo or \$15 Lifetime)</button>
+      <button class="open-license-btn">Unlock Pro (\$5/mo or \$10 Lifetime)</button>
     </div>
     <div class="title-group">
       <button id="btnRunProfile">Run Profiler (Respects Active Filter)</button>
@@ -293,7 +293,7 @@ function buildViewerHtml(params = {}) {
       <p style="line-height:1.45;">Unlock unlimited Schema & Metric Profiling, Side-by-Side LLM Eval Diffing, and unlimited Streaming CSV/JSONL/Markdown Exports.</p>
       <div class="title-group" style="margin-bottom:12px;">
         <button id="btnBuyMonthly">Get Pro (\$5/month)</button>
-        <button class="secondary" id="btnBuyLifetime">Get Lifetime (\$15 once)</button>
+        <button class="secondary" id="btnBuyLifetime">Get Lifetime (\$10 once)</button>
       </div>
       <div class="title-group">
         <input id="licenseKeyInput" type="text" style="flex:1;" placeholder="Paste Polar.sh license key..." />

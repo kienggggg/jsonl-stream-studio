@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+- Added Marketplace preview visual and updated documentation with structured query examples and Free Browser Viewer link.
+- Updated launch lifetime license pricing link and metadata.
+
 ## 0.1.0
 - Initial release of JSONL Stream & Eval Diff Studio.
 - Streaming byte-offset indexer for multi-GB `.jsonl` / `.ndjson` files.
